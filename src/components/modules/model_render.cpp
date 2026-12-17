@@ -4352,15 +4352,16 @@ namespace components
 		XASSERT(tbl_hk::model_renderer::table.init(tbl_hk::model_renderer::_interface) == false);
 		XASSERT(tbl_hk::model_renderer::table.hook(&tbl_hk::model_renderer::DrawModelExecute::Detour, tbl_hk::model_renderer::DrawModelExecute::Index) == false);
 
-		utils::hook(RENDERER_BASE + USE_OFFSET(0xB1B3, 0xAD23), cmeshdx8_renderpass_pre_draw_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(cmeshdx8_renderpass_pre_draw_retn_addr, RENDERER_BASE + USE_OFFSET(0xB1B8, 0xAD28)); // 0125
+		// CMeshDX8::RenderPass :: hooks around DrawIndexedPrimitive
+		utils::hook(p2::hk_addr__cmeshdx8_renderpass_pre_draw, cmeshdx8_renderpass_pre_draw_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(cmeshdx8_renderpass_pre_draw_retn_addr, p2::hk_addr__cmeshdx8_renderpass_pre_draw + 5u);
 
-		utils::hook(RENDERER_BASE + USE_OFFSET(0xB285, 0xADF5), cmeshdx8_renderpass_post_draw_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(cmeshdx8_renderpass_post_draw_retn_addr, RENDERER_BASE + USE_OFFSET(0xB28C, 0xADFC)); // 0125
+		utils::hook(p2::hk_addr__cmeshdx8_renderpass_post_draw, cmeshdx8_renderpass_post_draw_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(cmeshdx8_renderpass_post_draw_retn_addr, p2::hk_addr__cmeshdx8_renderpass_post_draw + 7u);
 
-		// model and tluc fastpath test
-		utils::hook(RENDERER_BASE + USE_OFFSET(0xA9FA, 0xA56A), cmeshdx8_renderpass_pass_for_instances_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(cmeshdx8_renderpass_pass_for_instances_retn_addr, RENDERER_BASE + USE_OFFSET(0xAA11, 0xA581));
+		// CMeshMgr::RenderPassForInstances :: model and tluc fastpath test
+		utils::hook(p2::hk_addr__cmeshmgr_renderpass_for_instances, cmeshdx8_renderpass_pass_for_instances_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(cmeshdx8_renderpass_pass_for_instances_retn_addr, p2::hk_addr__cmeshmgr_renderpass_for_instances + 23u);
 
 
 		// brushmodels - cubes - etc
@@ -4378,10 +4379,10 @@ namespace components
 #endif
 
 		// C_FuncAreaPortalWindow::DrawModel :: disable drawing Area Portal Brushmodels
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0xA164E, 0x9DE9E), 2); // 0125
+		utils::hook::nop(p2::nop_addr__cfuncareaportalwindow_draw_model, 2);
 
 		// C_Prop_Portal::ClientThink :: hook to get portal 1/2 m_fOpenAmount member var
-		utils::hook(CLIENT_BASE + USE_OFFSET(0x286142, 0x280012), prop_portal_client_think_stub, HOOK_JUMP).install()->quick(); // 0125
+		utils::hook(p2::hk_addr__cpropportal_client_think, prop_portal_client_think_stub, HOOK_JUMP).install()->quick();
 
 		// #
 		// Window portals
@@ -4398,56 +4399,58 @@ namespace components
 
 		// Shader_DrawSurfaceDynamic -> BuildMSurfaceVertexArrays :: change texcoords when building the vertexbuffer
 		// so that we do not need to lock and unlock for each BSP surface when rendering
-		utils::hook(ENGINE_BASE + USE_OFFSET(0xF7D16, 0xF7193), BuildMSurfaceVertexArrays_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(BuildMSurfaceVertexArrays_retn_addr, ENGINE_BASE + USE_OFFSET(0xF7D1B, 0xF7198)); // 0125
+		utils::hook(p2::hk_addr__build_msurface_vertex_arrays, BuildMSurfaceVertexArrays_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(BuildMSurfaceVertexArrays_retn_addr, p2::hk_addr__build_msurface_vertex_arrays + 5u);
 
-		utils::hook(ENGINE_BASE + USE_OFFSET(0xE95BD, 0xE8C7D), draw_painted_surfaces_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(draw_painted_surfaces_retn_addr, ENGINE_BASE + USE_OFFSET(0xE95C2, 0xE8C82)); // 0125
-		HOOK_RETN_PLACE(draw_painted_surfaces_og_func, ENGINE_BASE + USE_OFFSET(0xE2580, 0xE1C20)); // 0125
+		// Shader_DrawChains :: hook around Shader_DrawSurfaceDynamic to detect paint rendering
+		utils::hook(p2::hk_addr__shader_draw_chains_paint, draw_painted_surfaces_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(draw_painted_surfaces_retn_addr, p2::hk_addr__shader_draw_chains_paint + 5u);
+		HOOK_RETN_PLACE(draw_painted_surfaces_og_func, p2::fn_addr__shader_draw_surface_dynamic);
 
 		// CBrushBatchRender::DrawOpaqueBrushModel :: hook around mesh->Draw to detect paint rendering
-		utils::hook(ENGINE_BASE + USE_OFFSET(0x7271C, 0x7231C), draw_painted_bmodel_surfaces_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(draw_painted_bmodel_surfaces_retn_addr, ENGINE_BASE + USE_OFFSET(0x72721, 0x72321)); // 0125
+		utils::hook(p2::hk_addr__cbrushbatchrender_draw_opaque_bmodel_paint, draw_painted_bmodel_surfaces_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(draw_painted_bmodel_surfaces_retn_addr, p2::hk_addr__cbrushbatchrender_draw_opaque_bmodel_paint + 5u);
 
-		utils::hook(ENGINE_BASE + USE_OFFSET(0x6FC2B, 0x6F73B), draw_painted_bmodel_array_surfaces_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(draw_painted_bmodel_array_surfaces_retn_addr, ENGINE_BASE + USE_OFFSET(0x6FC30, 0x6F740)); // 0125
+		// CBrushBatchRender::DrawPaintForBatches :: hook around DrawInstances to detect paint rendering
+		utils::hook(p2::hk_addr__cbrushbatchrender_draw_paint_for_batches, draw_painted_bmodel_array_surfaces_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(draw_painted_bmodel_array_surfaces_retn_addr, p2::hk_addr__cbrushbatchrender_draw_paint_for_batches + 5u);
 
 		// ----
 
 		// modify trail vertices upon creation, right before the mesh gets unlocked
 #ifdef SPRITE_TRAIL_TEST
 		// C_OP_RenderRope::RenderSpriteCard_Internal<FastRopeVertex_t>
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x61ED14, 0x6165E4), 6); // 0125
-		utils::hook(CLIENT_BASE + USE_OFFSET(0x61ED14, 0x6165E4), RenderSpriteCardFastRopeVertex_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(RenderSpriteCardFastRopeVertex_retn_addr, CLIENT_BASE + USE_OFFSET(0x61ED1A, 0x6165EA)); // 0125
+		utils::hook::nop(p2::hk_addr__coprenderrope_spritecard_vertex, 6);
+		utils::hook(p2::hk_addr__coprenderrope_spritecard_vertex, RenderSpriteCardFastRopeVertex_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(RenderSpriteCardFastRopeVertex_retn_addr, p2::hk_addr__coprenderrope_spritecard_vertex + 6u);
 
 		// C_OP_RenderRope::RenderSpriteCard_Internal<FastRopeVertexNormal_t>
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x6202F6, 0x617BC6), 6); // 0125
-		utils::hook(CLIENT_BASE + USE_OFFSET(0x6202F6, 0x617BC6), RenderSpriteCardFastRopeVertexNormal_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(RenderSpriteCardFastRopeVertexNormal_retn_addr, CLIENT_BASE + USE_OFFSET(0x6202FC, 0x617BCC)); // 0125
+		utils::hook::nop(p2::hk_addr__coprenderrope_spritecard_vertex_normal, 6);
+		utils::hook(p2::hk_addr__coprenderrope_spritecard_vertex_normal, RenderSpriteCardFastRopeVertexNormal_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(RenderSpriteCardFastRopeVertexNormal_retn_addr, p2::hk_addr__coprenderrope_spritecard_vertex_normal + 6u);
 
 		// C_OP_RenderRope::RenderSpriteCard_Internal<FastRopeVertexNormalCacheAligned_t>
 		// not in use?
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x6218E9, 0x6191B9), 6); // 0125
-		utils::hook(CLIENT_BASE + USE_OFFSET(0x6218E9, 0x6191B9), RenderSpriteCardFastRopeVertexNormalCache_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(RenderSpriteCardFastRopeVertexNormalCache_retn_addr, CLIENT_BASE + USE_OFFSET(0x6218EF, 0x6191BF)); // 0125
+		utils::hook::nop(p2::hk_addr__coprenderrope_spritecard_vertex_normal_aligned, 6);
+		utils::hook(p2::hk_addr__coprenderrope_spritecard_vertex_normal_aligned, RenderSpriteCardFastRopeVertexNormalCache_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(RenderSpriteCardFastRopeVertexNormalCache_retn_addr, p2::hk_addr__coprenderrope_spritecard_vertex_normal_aligned + 6u);
 
 		// C_OP_RenderSpritesTrail::Render
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x62281E, 0x61A0EE), 6); // 0125
-		utils::hook(CLIENT_BASE + USE_OFFSET(0x62281E, 0x61A0EE), RenderSpritesTrail_Render_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(RenderSpritesTrail_Render_retn_addr, CLIENT_BASE + USE_OFFSET(0x622824, 0x61A0F4)); // 0125
+		utils::hook::nop(p2::hk_addr__coprenderspritestrail_render, 6);
+		utils::hook(p2::hk_addr__coprenderspritestrail_render, RenderSpritesTrail_Render_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(RenderSpritesTrail_Render_retn_addr, p2::hk_addr__coprenderspritestrail_render + 6u);
 #endif
 
-		// Fix actual ropes
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0xBD043, 0xB9613), 6);
-		utils::hook(CLIENT_BASE + USE_OFFSET(0xBD043, 0xB9613), RopeManager_DrawRenderCache_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(RopeManager_DrawRenderCache_retn_addr, CLIENT_BASE + USE_OFFSET(0xBD049, 0xB9619));
+		// CRopeManager::DrawRenderCache_NonQueued :: fix actual ropes
+		utils::hook::nop(p2::hk_addr__cropemanager_draw_render_cache, 6);
+		utils::hook(p2::hk_addr__cropemanager_draw_render_cache, RopeManager_DrawRenderCache_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(RopeManager_DrawRenderCache_retn_addr, p2::hk_addr__cropemanager_draw_render_cache + 6u);
 
 
 		// C_OP_RenderSprites::Render :: fix SpriteCard UV's
-		utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x6222D0, 0x619BA0), 6); // 0125
-		utils::hook(CLIENT_BASE + USE_OFFSET(0x6222D0, 0x619BA0), RenderSpriteCardNew_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(RenderSpriteCardNew_retn_addr, CLIENT_BASE + USE_OFFSET(0x6222D6, 0x619BA6)); // 0125
+		utils::hook::nop(p2::hk_addr__coprendersprites_render, 6);
+		utils::hook(p2::hk_addr__coprendersprites_render, RenderSpriteCardNew_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(RenderSpriteCardNew_retn_addr, p2::hk_addr__coprendersprites_render + 6u);
 
 
 		// Remove world-position baking for vertices of "dynamic" static props and use SetTransform(WORLD) to transform them into the world.
@@ -4463,23 +4466,23 @@ namespace components
 		// CProcessMeshWrapper<0,0,0>::R_StudioSoftwareProcessMesh (hooked)
 		// :: transpose pPoseToWorld and use it as world-transform in 'cmeshdx8_renderpass_pre_draw'
 		// :: set pPoseToWorld to identity to remove position/normal baking
-		utils::hook::nop(STUDIORENDER_BASE + USE_OFFSET(0xA6E7, 0xA587), 6);
-		utils::hook(STUDIORENDER_BASE + USE_OFFSET(0xA6E7, 0xA587), unbake_transform::R_StudioSoftwareProcessMesh_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(unbake_transform::R_StudioSoftwareProcessMesh_retn_addr, STUDIORENDER_BASE + USE_OFFSET(0xA6ED, 0xA58D));
+		utils::hook::nop(p2::hk_addr__cprocessmeshwrapper_software_process_mesh, 6);
+		utils::hook(p2::hk_addr__cprocessmeshwrapper_software_process_mesh, unbake_transform::R_StudioSoftwareProcessMesh_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(unbake_transform::R_StudioSoftwareProcessMesh_retn_addr, p2::hk_addr__cprocessmeshwrapper_software_process_mesh + 6u);
 
 		// restore pPoseToWorld after building the mesh ^
-		utils::hook(STUDIORENDER_BASE + USE_OFFSET(0xA949, 0xA7E9), unbake_transform::R_StudioSoftwareProcessMesh_Restore_stub, HOOK_JUMP).install()->quick();
+		utils::hook(p2::hk_addr__cprocessmeshwrapper_software_process_mesh_end, unbake_transform::R_StudioSoftwareProcessMesh_Restore_stub, HOOK_JUMP).install()->quick();
 
 		// CStudioRender::R_StudioRenderFinal
 		// :: some meshes are made up of multiple submodels or body parts, so 'cmeshdx8_renderpass_pre_draw' gets called multiple times
 		// :: we need to set the modified world-transform back to identity after we are done rendering the mesh to not affect subsequent meshes
-		utils::hook(STUDIORENDER_BASE + USE_OFFSET(0x10DB7, 0x10C57), unbake_transform::R_StudioRenderFinal_stub, HOOK_JUMP).install()->quick();
+		utils::hook(p2::hk_addr__cstudiorender_studio_render_final, unbake_transform::R_StudioRenderFinal_stub, HOOK_JUMP).install()->quick();
 
 		// CStudioRender::R_StudioDrawPoints
 		// :: get info about the current mesh and decide if we will be fixing the baked transform or not
-		utils::hook::nop(STUDIORENDER_BASE + USE_OFFSET(0x10C3C, 0x10ADC), 6);
-		utils::hook(STUDIORENDER_BASE + USE_OFFSET(0x10C3C, 0x10ADC), unbake_transform::R_StudioDrawPoints_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(unbake_transform::R_StudioDrawPoints_retn_addr, STUDIORENDER_BASE + USE_OFFSET(0x10C42, 0x10AE2));
+		utils::hook::nop(p2::hk_addr__cstudiorender_studio_draw_points, 6);
+		utils::hook(p2::hk_addr__cstudiorender_studio_draw_points, unbake_transform::R_StudioDrawPoints_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(unbake_transform::R_StudioDrawPoints_retn_addr, p2::hk_addr__cstudiorender_studio_draw_points + 6u);
 
 
 		// #

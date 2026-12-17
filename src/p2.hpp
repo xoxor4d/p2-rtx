@@ -109,6 +109,12 @@ namespace p2
 	extern uint32_t fn_addr__frustum_set_planes;
 	extern uint32_t fn_addr__frustum_cull_box;
 	extern uint32_t fn_addr__cm_point_leaf_num;
+	extern uint32_t hk_addr__while_recursive_world_node_cullnode;
+	extern uint32_t hk_addr__build_msurface_vertex_arrays;
+	extern uint32_t hk_addr__shader_draw_chains_paint;
+	extern uint32_t fn_addr__shader_draw_surface_dynamic;
+	extern uint32_t hk_addr__cbrushbatchrender_draw_opaque_bmodel_paint;
+	extern uint32_t hk_addr__cbrushbatchrender_draw_paint_for_batches;
 
 	// - client
 	extern uint32_t hk_addr__cviewrenderer_renderview;
@@ -135,11 +141,26 @@ namespace p2
 	extern uint32_t fn_addr__get_bone_transform;
 	extern uint32_t fn_addr__lookup_bone;
 	extern uint32_t fn_addr__get_model_ptr;
+	extern uint32_t nop_addr__cfuncareaportalwindow_draw_model;
+	extern uint32_t hk_addr__cpropportal_client_think;
+	extern uint32_t hk_addr__coprenderrope_spritecard_vertex;
+	extern uint32_t hk_addr__coprenderrope_spritecard_vertex_normal;
+	extern uint32_t hk_addr__coprenderrope_spritecard_vertex_normal_aligned;
+	extern uint32_t hk_addr__coprenderspritestrail_render;
+	extern uint32_t hk_addr__coprendersprites_render;
+	extern uint32_t hk_addr__cropemanager_draw_render_cache;
 
 	// - shaderapidx9
 	extern uint32_t nop_addr__cshadermgr_set_pixel_shader;
+	extern uint32_t hk_addr__cmeshdx8_renderpass_pre_draw;
+	extern uint32_t hk_addr__cmeshdx8_renderpass_post_draw;
+	extern uint32_t hk_addr__cmeshmgr_renderpass_for_instances;
 
 	// - studiorender
+	extern uint32_t hk_addr__cprocessmeshwrapper_software_process_mesh;
+	extern uint32_t hk_addr__cprocessmeshwrapper_software_process_mesh_end;
+	extern uint32_t hk_addr__cstudiorender_studio_render_final;
+	extern uint32_t hk_addr__cstudiorender_studio_draw_points;
 
 
 	// -------------------------------------------

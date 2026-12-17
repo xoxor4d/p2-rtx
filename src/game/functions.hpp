@@ -74,7 +74,7 @@ namespace game
 	inline components::CRender* get_engine_renderer() { return reinterpret_cast<components::CRender*>(*p2::engine_renderer_ptr); }
 	inline IDirect3DDevice9* get_d3d_device() { return reinterpret_cast<IDirect3DDevice9*>(*p2::d3d_device_ptr); }
 	inline components::IShaderAPIDX8* get_shaderapi() { return reinterpret_cast<components::IShaderAPIDX8*>(*p2::shaderapi_ptr); }
-	//inline components::CShaderAPIDx8* get_cshaderapi() { return reinterpret_cast<components::CShaderAPIDx8*>((RENDERER_BASE + USE_OFFSET(0xD7040, 0x1769A0))); } // 0125
+	//inline components::CShaderAPIDx8* get_cshaderapi() { return reinterpret_cast<components::CShaderAPIDx8*>((RENDERER_BASE + USE_OFFSET(0xD7040, 0x1769A0))); }
 	inline components::worldbrushdata_t* get_hoststate_worldbrush_data() { return reinterpret_cast<components::CCommonHostState*>(p2::hoststate_worldbrush_data_ptr)->worldbrush; }
 	inline components::CGlobalVarsBase* get_global_vars() { return reinterpret_cast<components::CGlobalVarsBase*>(*p2::global_vars_ptr); }
 	inline components::CStaticPropMgr* get_cstatic_prop_mgr() { return reinterpret_cast<components::CStaticPropMgr*>(p2::cstatic_prop_mgr_ptr); }

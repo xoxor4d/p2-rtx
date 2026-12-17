@@ -1437,7 +1437,7 @@ namespace components
 							//CPortalRenderable_FlatBasic::AddToVisAsExitPortal(CPortalRenderable_FlatBasic * this, ViewCustomVisibility_t * pCustomVisibility)
 							// this affects 'g_RenderAreaBits' (custom vis argument)
 
-							//utils::hook::call<void(__fastcall)(void* this_ptr, void* null, ViewCustomVisibility_t*)>(CLIENT_BASE + USE_OFFSET(0x2C2DC0, 0x2BBDA0)) // 0125
+							//utils::hook::call<void(__fastcall)(void* this_ptr, void* null, ViewCustomVisibility_t*)>(CLIENT_BASE + USE_OFFSET(0x2C2DC0, 0x2BBDA0))
 							p2::CPortalRenderable__AddToVisAsExitPortal(p->portal->m_pLinkedPortal, nullptr, vis);
 
 							return true;
@@ -1479,7 +1479,7 @@ namespace components
 		model_render::linked_area_portals.clear();  
 
 		// CViewRender::ViewDrawScene
-		//utils::hook::call<void(__fastcall)(void* this_ptr, void* null, bool, int, const CViewSetup*, int, int, bool, int, ViewCustomVisibility_t*)>(CLIENT_BASE + USE_OFFSET(0x1EDFA0, 0x1E84E0)) // 0125
+		//utils::hook::call<void(__fastcall)(void* this_ptr, void* null, bool, int, const CViewSetup*, int, int, bool, int, ViewCustomVisibility_t*)>(CLIENT_BASE + USE_OFFSET(0x1EDFA0, 0x1E84E0))
 		p2::CViewRender__ViewDrawScene(view_renderer, nullptr, bDrew3dSkybox, nSkyboxVisible, view, nClearFlags, viewID, bDrawViewModel, baseDrawFlags, is_using_custom_vis ? &customVisibility : nullptr);
 	}
 
@@ -1713,7 +1713,7 @@ namespace components
 								//VMatrix world2proj = {};
 
 								// ComputeViewMatrices - override w2s (w2s_ptr)
-								//utils::hook::call<void(__cdecl)(VMatrix* pWorldToView, VMatrix* pViewToProjection, VMatrix* pWorldToProjection, const CViewSetup* viewSetup)>(ENGINE_BASE + USE_OFFSET(0xDDE10, 0xDD4A0)) // 0125
+								//utils::hook::call<void(__cdecl)(VMatrix* pWorldToView, VMatrix* pViewToProjection, VMatrix* pWorldToProjection, const CViewSetup* viewSetup)>(ENGINE_BASE + USE_OFFSET(0xDDE10, 0xDD4A0))
 								p2::ComputeViewMatrices(&world2view, &view2proj, w2s_ptr /*&world2proj*/, &view_copy);
 
 								// the w2s matrix is holding the WorldToProjection matrix .. 
@@ -2181,17 +2181,17 @@ namespace components
 		// ^ :: xnode->visframe == r_visframecount check - check for rectangular cuboids that could match emissive lights
 		utils::hook::nop(p2::hk_addr__while_recursive_world_node, 9);
 		utils::hook(p2::hk_addr__while_recursive_world_node, while_recursive_world_node_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(while_recursive_world_node_og_retn, p2::hk_addr__while_recursive_world_node_og_retn); // E73A2
-		HOOK_RETN_PLACE(while_recursive_world_node_cullnode_retn, p2::hk_addr__while_recursive_world_node + 15u); // E7255
-		HOOK_RETN_PLACE(while_recursive_world_node_force_retn, p2::hk_addr__while_recursive_world_node_force_retn); // E726B
+		HOOK_RETN_PLACE(while_recursive_world_node_og_retn, p2::hk_addr__while_recursive_world_node_og_retn);
+		HOOK_RETN_PLACE(while_recursive_world_node_cullnode_retn, p2::hk_addr__while_recursive_world_node + 15u);
+		HOOK_RETN_PLACE(while_recursive_world_node_force_retn, p2::hk_addr__while_recursive_world_node_force_retn);
 
 		// ^ :: while( ... node->contents < -1 .. ) -> jl to jle
 		utils::hook::set<BYTE>(p2::mod_addr__while_recursive_world_node_01, 0x7E);
 
 		// ^ :: while( ... !R_CullNode) - wrapper function to impl. additional culling control (force areas/leafs + use frustum culling when needed)
-		utils::hook(ENGINE_BASE + USE_OFFSET(0xE725B, 0xE68FB), r_cullnode_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(r_cullnode_cull_retn, ENGINE_BASE + USE_OFFSET(0xE73A2, 0xE6A42)); // 0125
-		HOOK_RETN_PLACE(r_cullnode_skip_retn, ENGINE_BASE + USE_OFFSET(0xE726B, 0xE690B)); // 0125
+		utils::hook(p2::hk_addr__while_recursive_world_node_cullnode, r_cullnode_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(r_cullnode_cull_retn, p2::hk_addr__while_recursive_world_node_og_retn);
+		HOOK_RETN_PLACE(r_cullnode_skip_retn, p2::hk_addr__while_recursive_world_node_force_retn);
 
 		// ^ :: backface check -> je to jl
 		utils::hook::nop(p2::nop_addr__while_recursive_world_node_02, 2); // okay - draws a little more but not so heavy on perf.
@@ -2222,15 +2222,15 @@ namespace components
 		utils::hook::set<BYTE>(p2::mod_addr__csimpleworldview_setup + 6, 0x60);
 
 		// C_Portal_Player::DrawModel :: disable 'C_Portal_Player::ShouldSkipRenderingViewpointPlayerForThisView' check to always render chell
-		//utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x27AEBB, 0x274FFB), 2); // 0125 ----> now done with 'draw_our_own_playerbody_mesh_stub' hook
+		//utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x27AEBB, 0x274FFB), 2); // now done with 'draw_our_own_playerbody_mesh_stub' hook
 
 		utils::hook(p2::hk_addr__cportalghost_should_draw, cportalghost_should_draw_stub).install()->quick();
 		HOOK_RETN_PLACE(cportalghost_should_draw_retn, p2::hk_addr__cportalghost_should_draw + 5u);
 
 		// helper var around C_BaseAnimating::DrawModel so we know when we are drawing our player mesh
 		utils::hook(p2::hk_addr__draw_our_3rd_person_body_mesh, draw_our_3rd_person_body_mesh_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(draw_our_3rd_person_body_mesh_retn, p2::hk_addr__draw_our_3rd_person_body_mesh + 9u); // 27AEBD
-		utils::hook(p2::hk_addr__draw_our_3rd_person_body_mesh + 49u, post_draw_our_3rd_person_body_mesh_stub, HOOK_JUMP).install()->quick(); // 27AEE5
+		HOOK_RETN_PLACE(draw_our_3rd_person_body_mesh_retn, p2::hk_addr__draw_our_3rd_person_body_mesh + 9u);
+		utils::hook(p2::hk_addr__draw_our_3rd_person_body_mesh + 49u, post_draw_our_3rd_person_body_mesh_stub, HOOK_JUMP).install()->quick();
 
 		// same ^ for C_CombatWeaponClone::DrawModel
 		utils::hook(p2::hk_addr__draw_our_3rd_person_weapon_mesh, draw_our_3rd_person_weapon_mesh_stub, HOOK_JUMP).install()->quick();
@@ -2278,17 +2278,16 @@ namespace components
 
 
 		// C_BaseEntity::UpdateVisibility
-		utils::hook::nop(p2::hk_addr__cbaseentity_update_visibility, 10); // 0125
-		utils::hook(p2::hk_addr__cbaseentity_update_visibility, base_ent_update_vis_stub, HOOK_JUMP).install()->quick(); // 0125
-		HOOK_RETN_PLACE(base_ent_update_vis_draw_retn, p2::hk_addr__cbaseentity_update_visibility + 10u); // 76470
-		HOOK_RETN_PLACE(base_ent_update_vis_skip_retn, p2::hk_addr__cbaseentity_update_visibility_retn); // 764F5
+		utils::hook::nop(p2::hk_addr__cbaseentity_update_visibility, 10);
+		utils::hook(p2::hk_addr__cbaseentity_update_visibility, base_ent_update_vis_stub, HOOK_JUMP).install()->quick();
+		HOOK_RETN_PLACE(base_ent_update_vis_draw_retn, p2::hk_addr__cbaseentity_update_visibility + 10u);
+		HOOK_RETN_PLACE(base_ent_update_vis_skip_retn, p2::hk_addr__cbaseentity_update_visibility_retn);
 
 		// #
 
 		// C_Prop_Portal::CreateAttachedParticles :: disable outer portal particle fx (on high shader/effect settings) (broken anyway)
 		utils::hook::nop(p2::nop_addr__cpropportal_create_attached_particles, 2);
-		utils::hook::nop(p2::nop_addr__cpropportal_create_attached_particles + 11u + 5u, 1);
-		utils::hook::set<DWORD>(USE_OFFSET(p2::nop_addr__cpropportal_create_attached_particles + 11u, CLIENT_BASE + 0x281FB8), 0x00015CE9); // 0F85 5B01 0000 to E9 5C 01 00 00 + 1 nop
+		utils::hook::set<WORD>(p2::nop_addr__cpropportal_create_attached_particles + 11u, 0xE990); // jnz rel32 to nop + jmp rel32 (keeps rel32)
 
 		// C_BeamSpotLight::ClientThink :: disable spotlight billboards
 		/*utils::hook::nop(CLIENT_BASE + USE_OFFSET(0x0, 0x937A9), 2);
@@ -2300,8 +2299,8 @@ namespace components
 		// SpawnAllEntities:: try to not spawn sprites close to light models
 		utils::hook::nop(p2::hk_addr__spawn_all_entities, 6);
 		utils::hook(p2::hk_addr__spawn_all_entities, spawn_all_entities_stub, HOOK_JUMP).install()->quick();
-		HOOK_RETN_PLACE(spawn_all_entities_jz_retn, p2::retn_addr__spawn_all_entities); // 19FAE4
-		HOOK_RETN_PLACE(spawn_all_entities_retn, p2::hk_addr__spawn_all_entities + 6u); // 19FAA6
+		HOOK_RETN_PLACE(spawn_all_entities_jz_retn, p2::retn_addr__spawn_all_entities);
+		HOOK_RETN_PLACE(spawn_all_entities_retn, p2::hk_addr__spawn_all_entities + 6u);
 
 
 		// #
